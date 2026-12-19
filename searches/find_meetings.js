@@ -3,15 +3,16 @@
 const { withDropdowns } = require('../lib/dropdowns');
 
 const meetingTrigger = require('../triggers/new_meeting');
+const { meetingSearchFields } = require('../lib/fields');
 const { PATHS, get, listData, pickParams } = require('../lib/api');
 
-const inputFields = [...meetingTrigger.operation.inputFields, {
+const inputFields = [...withDropdowns(meetingSearchFields), {
   key: 'limit',
   label: 'Limit',
   type: 'integer',
   helpText: 'Maximum number of results to return (1 to 100). Defaults to 50.',
 }];
-const KEYS = meetingTrigger.operation.inputFields.map((f) => f.key);
+const KEYS = meetingSearchFields.filter((f) => f.type !== 'copy').map((f) => f.key);
 
 // GET /customer/meetings (scope leads:read)
 const perform = async (z, bundle) => {

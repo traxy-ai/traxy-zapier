@@ -66,7 +66,7 @@ Run these from the repository root after `npm install`:
 
 1. `npx zapier login` (sign in to the Zapier developer account)
 2. `npx zapier register "traxy"` (creates the integration in that account and writes `.zapierapprc`)
-3. `npx zapier push` (builds and uploads version 1.0.0)
+3. `npx zapier push` (builds and uploads the current version)
 
 If the global CLI is installed (`npm install -g zapier-platform-cli`), the same steps work as `zapier login`, `zapier register "traxy"`, and `zapier push` when the `zapier` command is available, or with `zapier-platform` otherwise.
 

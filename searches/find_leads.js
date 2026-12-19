@@ -6,7 +6,7 @@ const { PATHS, get, listData, pickParams, flattenLead } = require('../lib/api');
 const { leadFilterFields, limitField } = require('../lib/fields');
 const samples = require('../lib/samples');
 
-const KEYS = leadFilterFields.map((f) => f.key);
+const KEYS = leadFilterFields.filter((f) => f.type !== 'copy').map((f) => f.key);
 
 // GET /customer/leads (scope leads:read)
 const perform = async (z, bundle) => {

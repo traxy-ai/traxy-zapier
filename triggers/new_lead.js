@@ -3,12 +3,12 @@
 const { withDropdowns } = require('../lib/dropdowns');
 
 const { PATHS, get, listData, pickParams, flattenLead } = require('../lib/api');
-const { leadFilterFields, LEAD_FILTER_KEYS } = require('../lib/fields');
+const { newLeadFilterFields, NEW_LEAD_FILTER_KEYS } = require('../lib/fields');
 const samples = require('../lib/samples');
 
 // GET /customer/leads (scope leads:read)
 const perform = async (z, bundle) => {
-  const params = { limit: 100, ...pickParams(bundle.inputData, LEAD_FILTER_KEYS) };
+  const params = { limit: 100, ...pickParams(bundle.inputData, NEW_LEAD_FILTER_KEYS) };
   const body = await get(z, PATHS.leads, params);
   return listData(body)
     .filter((lead) => lead && lead.id)
@@ -21,12 +21,12 @@ module.exports = {
   display: {
     label: 'New Lead',
     description:
-      'Triggers when a new API-visible lead appears in your traxy workspace. Optionally filter by tier, ICP match, company, engagement, or origin.',
+      'Triggers when a new API-visible lead appears in your traxy workspace. Optional filters can narrow it by lead tier, minimum ICP match, or keyword.',
   },
   operation: {
     type: 'polling',
     perform,
-    inputFields: withDropdowns(leadFilterFields),
+    inputFields: withDropdowns(newLeadFilterFields),
     sample: flattenLead(samples.lead),
     outputFields: [
   { key: 'id', label: 'Lead ID', type: 'string', primary: true },

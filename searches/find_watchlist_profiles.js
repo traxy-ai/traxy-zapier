@@ -3,14 +3,15 @@
 const { withDropdowns } = require('../lib/dropdowns');
 
 const { PATHS, get, listData, pickParams } = require('../lib/api');
-const { profileTypeChoices } = require('../lib/fields');
+const { profileTypeChoices, optionalSearchFiltersCopy } = require('../lib/fields');
 const samples = require('../lib/samples');
 
 const inputFields = [
-  { key: 'query', label: 'Search Query', type: 'string' },
-  { key: 'entityType', label: 'Entity Type', type: 'string', choices: { PERSON: 'Person', COMPANY: 'Company' }, helpText: 'Tracked people or tracked companies. Both when omitted.' },
-  { key: 'profileType', label: 'Profile Type', type: 'string', choices: profileTypeChoices },
-  { key: 'state', label: 'State', type: 'string', choices: { ACTIVE: 'Active', PAUSED: 'Paused' } },
+  optionalSearchFiltersCopy('find_watchlist_profiles_filters_note', 'tracked profiles'),
+  { key: 'query', label: 'Filter by Keyword', type: 'string', helpText: 'Optional. Free-text search across tracked profile names.' },
+  { key: 'entityType', label: 'Filter by Entity Type', type: 'string', choices: { PERSON: 'Person', COMPANY: 'Company' }, helpText: 'Optional. Tracked people or tracked companies. Both when left blank.' },
+  { key: 'profileType', label: 'Filter by Profile Type', type: 'string', choices: profileTypeChoices, helpText: 'Optional. Only return tracked profiles of this type.' },
+  { key: 'state', label: 'Filter by State', type: 'string', choices: { ACTIVE: 'Active', PAUSED: 'Paused' }, helpText: 'Optional. Only return active or paused tracked profiles.' },
   {
     key: 'sort',
     label: 'Sort By',

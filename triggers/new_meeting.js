@@ -4,25 +4,10 @@ const { withDropdowns } = require('../lib/dropdowns');
 
 const { PATHS, get, listData, pickParams } = require('../lib/api');
 const samples = require('../lib/samples');
+const { newMeetingFilterFields } = require('../lib/fields');
 
-const inputFields = [
-  {
-    key: 'range',
-    label: 'Range',
-    type: 'string',
-    choices: { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', all: 'All time' },
-    default: '30d',
-    helpText: 'Time window of attributed meetings to check. Defaults to the last 30 days.',
-  },
-  {
-    key: 'targetType',
-    label: 'Target Type',
-    type: 'string',
-    choices: { PERSON: 'Person', COMPANY: 'Company' },
-  },
-  { key: 'leadId', label: 'Lead ID', type: 'string', helpText: 'Only meetings attributed to this lead (UUID).' },
-];
-const KEYS = inputFields.map((f) => f.key);
+const inputFields = newMeetingFilterFields;
+const KEYS = inputFields.filter((f) => f.type !== 'copy').map((f) => f.key);
 
 const shape = (meeting) => {
   const lead = meeting.lead || {};
@@ -53,7 +38,8 @@ module.exports = {
   noun: 'Meeting',
   display: {
     label: 'New Attributed Meeting',
-    description: 'Triggers when a meeting attributed to a traxy lead is recorded in your workspace.',
+    description:
+      'Triggers when a meeting attributed to a traxy lead is recorded in your workspace. Optional filters can narrow it by time window, meeting target, or lead.',
   },
   operation: {
     type: 'polling',

@@ -3,14 +3,16 @@
 const { withDropdowns } = require('../lib/dropdowns');
 
 const { PATHS, get, listData, pickParams } = require('../lib/api');
+const { optionalSearchFiltersCopy } = require('../lib/fields');
 const samples = require('../lib/samples');
 
 const inputFields = [
-  { key: 'query', label: 'Search Query', type: 'string' },
-  { key: 'minIcpMatchPercent', label: 'Minimum ICP Match Percent', type: 'integer' },
-  { key: 'maxIcpMatchPercent', label: 'Maximum ICP Match Percent', type: 'integer' },
-  { key: 'dateFrom', label: 'Date From', type: 'datetime', helpText: 'Inclusive start of the date range.' },
-  { key: 'dateTo', label: 'Date To', type: 'datetime', helpText: 'Inclusive end of the date range.' },
+  optionalSearchFiltersCopy('find_accounts_filters_note', 'accounts'),
+  { key: 'query', label: 'Filter by Keyword', type: 'string', helpText: 'Optional. Free-text search across account names.' },
+  { key: 'minIcpMatchPercent', label: 'Filter by Minimum Average ICP Match (%)', type: 'integer', helpText: 'Optional. Only return accounts with an average ICP match at or above this percent (0 to 100).' },
+  { key: 'maxIcpMatchPercent', label: 'Filter by Maximum Average ICP Match (%)', type: 'integer', helpText: 'Optional. Only return accounts with an average ICP match at or below this percent (0 to 100).' },
+  { key: 'dateFrom', label: 'Filter by Date From', type: 'datetime', helpText: 'Optional. Inclusive start of the date range.' },
+  { key: 'dateTo', label: 'Filter by Date To', type: 'datetime', helpText: 'Optional. Inclusive end of the date range.' },
   {
     key: 'sort',
     label: 'Sort By',

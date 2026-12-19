@@ -3,6 +3,7 @@
 const { withDropdowns } = require('../lib/dropdowns');
 
 const signalTrigger = require('../triggers/new_lead_signal');
+const { leadSignalSearchFields } = require('../lib/fields');
 const { PATHS, get, listData, pickParams } = require('../lib/api');
 
 const limitField = {
@@ -11,8 +12,8 @@ const limitField = {
   type: 'integer',
   helpText: 'Maximum number of results to return (1 to 100). Defaults to 50.',
 };
-const inputFields = [...signalTrigger.operation.inputFields, limitField];
-const KEYS = signalTrigger.operation.inputFields.map((f) => f.key);
+const inputFields = [...withDropdowns(leadSignalSearchFields), limitField];
+const KEYS = leadSignalSearchFields.filter((f) => f.type !== 'copy').map((f) => f.key);
 
 // GET /customer/leads/signals (scope leads:read)
 const perform = async (z, bundle) => {

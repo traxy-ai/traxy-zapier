@@ -3,31 +3,11 @@
 const { withDropdowns } = require('../lib/dropdowns');
 
 const { PATHS, get, listData, pickParams, flattenLead } = require('../lib/api');
-const { engagementChoices, originChoices, dispositionChoices, profileTypeChoices } = require('../lib/fields');
+const { newLeadSignalFilterFields } = require('../lib/fields');
 const samples = require('../lib/samples');
 
-const inputFields = [
-  { key: 'leadId', label: 'Lead ID', type: 'string', helpText: 'Only signals for this lead (UUID).' },
-  { key: 'engagementType', label: 'Engagement Type', type: 'string', choices: engagementChoices },
-  {
-    key: 'engagementTypes',
-    label: 'Engagement Types (comma-separated)',
-    type: 'string',
-    helpText: 'Comma-separated engagement types, up to 4 values.',
-  },
-  { key: 'disposition', label: 'Lead Disposition', type: 'string', choices: dispositionChoices },
-  { key: 'profileType', label: 'Watched Profile Type', type: 'string', choices: profileTypeChoices },
-  { key: 'monitoredProfileId', label: 'Monitored Profile ID', type: 'string' },
-  { key: 'postId', label: 'Post ID', type: 'string' },
-  { key: 'query', label: 'Search Query', type: 'string' },
-  { key: 'companyNames', label: 'Company Names (comma-separated)', type: 'string' },
-  { key: 'minIcpMatchPercent', label: 'Minimum ICP Match Percent', type: 'integer' },
-  { key: 'maxIcpMatchPercent', label: 'Maximum ICP Match Percent', type: 'integer' },
-  { key: 'origin', label: 'Lead Origin', type: 'string', choices: originChoices, default: 'all' },
-  { key: 'dateFrom', label: 'Date From', type: 'datetime', helpText: 'Inclusive start of the date range.' },
-  { key: 'dateTo', label: 'Date To', type: 'datetime', helpText: 'Inclusive end of the date range.' },
-];
-const KEYS = inputFields.map((f) => f.key);
+const inputFields = newLeadSignalFilterFields;
+const KEYS = inputFields.filter((f) => f.type !== 'copy').map((f) => f.key);
 
 const shape = (record) => {
   const lead = flattenLead(record.lead);
@@ -55,7 +35,7 @@ module.exports = {
   display: {
     label: 'New Lead Signal',
     description:
-      'Triggers when a lead engagement or intent signal (like, comment, repost, or post author activity) is recorded in your traxy workspace.',
+      'Triggers when a lead engagement or intent signal (like, comment, repost, or post author activity) is recorded in your traxy workspace. Optional filters can narrow it by engagement type, tracked profile, minimum ICP match, or lead disposition.',
   },
   operation: {
     type: 'polling',

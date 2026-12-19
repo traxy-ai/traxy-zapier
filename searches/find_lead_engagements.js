@@ -8,11 +8,11 @@ const samples = require('../lib/samples');
 
 const inputFields = [
   { key: 'leadId', label: 'Lead ID', type: 'string', required: true, helpText: 'The traxy lead UUID.' },
-  { key: 'engagementType', label: 'Engagement Type', type: 'string', choices: engagementChoices },
-  { key: 'monitoredProfileId', label: 'Monitored Profile ID', type: 'string' },
-  { key: 'postId', label: 'Post ID', type: 'string' },
-  { key: 'dateFrom', label: 'Date From', type: 'datetime', helpText: 'Inclusive start of the date range.' },
-  { key: 'dateTo', label: 'Date To', type: 'datetime', helpText: 'Inclusive end of the date range.' },
+  { key: 'engagementType', label: 'Filter by Engagement Type', type: 'string', choices: engagementChoices, helpText: 'Optional. Only return engagements of this type.' },
+  { key: 'monitoredProfileId', label: 'Filter by Tracked Profile', type: 'string', helpText: 'Optional. Only return engagements on this tracked LinkedIn profile.' },
+  { key: 'postId', label: 'Filter by Post', type: 'string', helpText: 'Optional. Only return engagements on this post.' },
+  { key: 'dateFrom', label: 'Filter by Date From', type: 'datetime', helpText: 'Optional. Inclusive start of the date range.' },
+  { key: 'dateTo', label: 'Filter by Date To', type: 'datetime', helpText: 'Optional. Inclusive end of the date range.' },
   { key: 'limit', label: 'Limit', type: 'integer', helpText: 'Maximum number of results to return (1 to 100). Defaults to 50.' },
 ];
 const KEYS = ['engagementType', 'monitoredProfileId', 'postId', 'dateFrom', 'dateTo'];
