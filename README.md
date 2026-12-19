@@ -6,7 +6,11 @@ Zapier Platform CLI integration for [traxy](https://traxy.ai), the AI GTM engine
 
 Built with `zapier-platform-core` and `zapier-platform-cli` against the public traxy Customer REST API (`https://api.traxy.ai/api/v1`), as documented at [docs.traxy.ai/api-reference](https://docs.traxy.ai/api-reference).
 
-## Authentication
+,"## Authentication
+
+v2.0.0 connects with traxy OAuth2 (authorization code with PKCE, refresh tokens) and calls the traxy MCP server at `https://api.traxy.ai/api/v1/mcp`. Set the Zapier environment variable `CLIENT_ID` to the client id returned when the Zapier OAuth client is registered with traxy. traxy registers public clients, so no client secret is needed.
+
+Earlier 1.x versions used a workspace API key:
 
 Custom API key authentication. A workspace admin creates a key in traxy under **Integrations** > **API**. The key is sent as a bearer token:
 
@@ -42,7 +46,7 @@ traxy can also push signed lead events to a Zapier webhook URL. In traxy, open *
 | `find_lead_engagements` | Find Lead Engagements | `GET /customer/leads/{leadId}/engagements` |
 | `find_meetings` | Find Attributed Meetings | `GET /customer/meetings` |
 | `find_post_qualified_leads` | Find Qualified Leads for Post | `GET /customer/analytics/posts/{postId}/qualified-leads` |
-| `find_watchlist_profiles` | Find Tracked Profiles | `GET /customer/watchlist/profiles` |
+| `find_tracked_profiles` | Find Tracked Profiles | MCP `traxy_list_watchlist_profiles` |
 | `find_accounts` | Find Accounts | `GET /customer/account-reports` |
 
 ## Actions (creates)

@@ -1,20 +1,20 @@
 'use strict';
 
-const { withDropdowns } = require('../lib/dropdowns');
-
-const { PATHS, get, listData, pickParams, flattenLead } = require('../lib/api');
-const { leadFilterFields, limitField } = require('../lib/fields');
+const { callTool, unwrapList } = require('../lib/mcp');
+const { optionalSearchFiltersCopy, tierChoices, dispositionChoices } = require('../lib/fields');
+const { flattenLead, pickArgs } = require('../triggers/shape');
 const samples = require('../lib/samples');
+const leadOutputFields = require('../lib/output_fields').lead;
 
-const KEYS = leadFilterFields.filter((f) => f.type !== 'copy').map((f) => f.key);
-
-// GET /customer/leads (scope leads:read)
+// traxy_list_leads (scope leads:read)
 const perform = async (z, bundle) => {
-  const params = { ...pickParams(bundle.inputData, KEYS) };
+  const args = {
+    ...pickArgs(bundle.inputData, { query: 'string', tier: 'string', disposition: 'string', minIcpMatchPercent: 'number' }),
+  };
   const limit = Number(bundle.inputData.limit);
-  params.limit = Number.isFinite(limit) && limit >= 1 ? Math.min(Math.floor(limit), 100) : 50;
-  const body = await get(z, PATHS.leads, params);
-  return listData(body)
+  args.limit = Number.isFinite(limit) && limit >= 1 ? Math.min(Math.floor(limit), 100) : 50;
+  const payload = await callTool(z, bundle, 'traxy_list_leads', args);
+  return unwrapList(payload)
     .filter((lead) => lead && lead.id)
     .map(flattenLead);
 };
@@ -22,39 +22,18 @@ const perform = async (z, bundle) => {
 module.exports = {
   key: 'find_leads',
   noun: 'Lead',
-  display: {
-    label: 'Find Leads',
-    description:
-      'Finds API-visible traxy leads matching a search query, tier, ICP match range, company, engagement, or date range.',
-  },
+  display: { label: 'Find Leads', description: 'Finds traxy leads, optionally filtered by keyword, lead tier, disposition, or minimum ICP match.' },
   operation: {
     perform,
-    inputFields: withDropdowns([...leadFilterFields, limitField()]),
+    inputFields: [
+      optionalSearchFiltersCopy('find_leads_filters_note', 'leads'),
+      { key: 'query', label: 'Filter by Keyword', type: 'string', helpText: 'Optional. Matches a lead name, company, or LinkedIn profile URL.' },
+      { key: 'tier', label: 'Filter by Lead Tier', type: 'string', choices: tierChoices, helpText: 'Optional. Only return leads in this tier.' },
+      { key: 'disposition', label: 'Filter by Lead Disposition', type: 'string', choices: dispositionChoices, helpText: 'Optional. Defaults to active leads when left blank.' },
+      { key: 'minIcpMatchPercent', label: 'Filter by Minimum ICP Match (%)', type: 'integer', helpText: 'Optional. Only return leads with an ICP match at or above this percent (0 to 100).' },
+      { key: 'limit', label: 'Limit', type: 'integer', helpText: 'Maximum number of leads to return (1 to 100). Defaults to 50.' },
+    ],
     sample: flattenLead(samples.lead),
-    outputFields: [
-  { key: 'id', label: 'Lead ID', type: 'string', primary: true },
-  { key: 'name', label: 'Name', type: 'string' },
-  { key: 'headline', label: 'Headline', type: 'string' },
-  { key: 'company', label: 'Current Company', type: 'string' },
-  { key: 'location', label: 'Location', type: 'string' },
-  { key: 'profileUrl', label: 'LinkedIn Profile URL', type: 'string' },
-  { key: 'leadTier', label: 'Lead Tier', type: 'string' },
-  { key: 'icpMatchPercent', label: 'ICP Match Percent', type: 'integer' },
-  { key: 'intentScore', label: 'Intent Score', type: 'number' },
-  { key: 'workEmail', label: 'Work Email', type: 'string' },
-  { key: 'personalEmail', label: 'Personal Email', type: 'string' },
-  { key: 'contactPhone', label: 'Contact Phone', type: 'string' },
-  { key: 'signalSummary', label: 'Signal Summary', type: 'string' },
-  { key: 'signalWhyRelevant', label: 'Signal Why Relevant', type: 'string' },
-  { key: 'signalTopic', label: 'Signal Topic', type: 'string' },
-  { key: 'signalOccurredAt', label: 'Signal Occurred At', type: 'datetime' },
-  { key: 'profile__displayName', label: 'Profile Display Name', type: 'string' },
-  { key: 'profile__currentCompany', label: 'Profile Current Company', type: 'string' },
-  { key: 'contact__workEmail', label: 'Contact Work Email', type: 'string' },
-  { key: 'signal__summary', label: 'Signal Summary (nested)', type: 'string' },
-  { key: 'signal__type', label: 'Signal Type', type: 'string' },
-  { key: 'signal__strength', label: 'Signal Strength', type: 'string' },
-  { key: 'signal__sentiment', label: 'Signal Sentiment', type: 'string' },
-],
+    outputFields: leadOutputFields,
   },
 };

@@ -1,47 +1,29 @@
 'use strict';
 
-const { PATHS, get, listData } = require('../lib/api');
+const { callTool, unwrapList } = require('../lib/mcp');
+const { flattenLead } = require('./shape');
 
-// Hidden polling triggers that power dynamic dropdowns for ID input fields.
-// Zapier passes the selected item's `id` (or the `dynamic` value field) to the action.
-
-const cursorParam = async (z, bundle) => {
-  if (bundle.meta && bundle.meta.page > 0) {
-    const cursor = await z.cursor.get();
-    return cursor ? { cursor } : {};
-  }
-  return {};
-};
-
-const rememberCursor = async (z, body) => {
-  const next = body && body.page ? body.page.nextCursor : null;
-  if (next) await z.cursor.set(next);
-};
-
+// Hidden polling triggers that power dynamic dropdowns.
 const hidden = (key, noun, label, perform) => ({
   key,
   noun,
-  display: { label, description: `Lists ${noun.toLowerCase()}s for dropdown menus.`, hidden: true },
-  operation: { type: 'polling', perform, canPaginate: true },
+  display: { label, description: 'Lists ' + noun.toLowerCase() + 's for dropdown menus.', hidden: true },
+  operation: { type: 'polling', perform },
 });
 
-// GET /customer/leads (scope leads:read)
 const leadList = async (z, bundle) => {
-  const body = await get(z, PATHS.leads, { limit: 100, ...(await cursorParam(z, bundle)) });
-  await rememberCursor(z, body);
-  return listData(body)
+  const payload = await callTool(z, bundle, 'traxy_list_leads', { limit: 100 });
+  return unwrapList(payload)
     .filter((lead) => lead && lead.id)
-    .map((lead) => ({
-      id: lead.id,
-      name: (lead.profile && (lead.profile.displayName || lead.profile.currentCompany)) || lead.id,
-    }));
+    .map((lead) => {
+      const flat = flattenLead(lead);
+      return { id: flat.id, name: flat.name || flat.company || flat.id };
+    });
 };
 
-// GET /customer/watchlist/profiles (scope watchlist:read)
 const profileList = async (z, bundle) => {
-  const body = await get(z, PATHS.watchlistProfiles, { limit: 100, ...(await cursorParam(z, bundle)) });
-  await rememberCursor(z, body);
-  return listData(body)
+  const payload = await callTool(z, bundle, 'traxy_list_watchlist_profiles', { limit: 100 });
+  return unwrapList(payload)
     .map((item) => {
       const id = item && (item.id || item.monitoredProfileId);
       if (!id) return null;
@@ -50,27 +32,41 @@ const profileList = async (z, bundle) => {
     .filter(Boolean);
 };
 
-// GET /customer/analytics/posts (scope analytics:read), newest first by date.
-const postList = async (z, bundle) => {
-  const body = await get(z, PATHS.analyticsPosts, {
-    limit: 100,
-    sort: 'date',
-    sortDirection: 'desc',
-    ...(await cursorParam(z, bundle)),
-  });
-  await rememberCursor(z, body);
-  return listData(body)
-    .map((item) => {
-      const id = item && (item.id || item.postId);
+// Launched campaigns from traxy_get_campaign_context: campaigns[] with campaignId, title, running.
+const campaignList = async (z, bundle) => {
+  const payload = await callTool(z, bundle, 'traxy_get_campaign_context', {});
+  const campaigns = unwrapList(payload, ['campaigns']);
+  return campaigns
+    .map((c) => {
+      const id = c && (c.campaignId || c.id);
       if (!id) return null;
-      const text = item.contentText ? String(item.contentText).replace(/\s+/g, ' ').slice(0, 60) : null;
-      return { id, name: item.title || text || item.postUrl || id };
+      const title = c.title || c.name || id;
+      const state = c.running === true ? ' (on)' : c.running === false ? ' (off)' : '';
+      return { id, name: title + state };
     })
     .filter(Boolean);
+};
+
+// Lead message drafts waiting for approval: { approvals, waiting, nextCursor }.
+const approvalList = async (z, bundle) => {
+  const payload = await callTool(z, bundle, 'traxy_list_campaign_approvals', { limit: 50 });
+  return unwrapList(payload, ['approvals', 'data'])
+    .filter((a) => a && a.approvalId)
+    .map((a) => {
+      const lead = a.lead || {};
+      const campaign = a.campaignTitle || (a.campaign && (a.campaign.title || a.campaign.name)) || 'campaign';
+      return {
+        id: a.approvalId,
+        name: (lead.name || 'Lead') + ' in ' + campaign,
+        approvalId: a.approvalId,
+        revision: a.revision,
+      };
+    });
 };
 
 module.exports = {
   leadList: hidden('lead_list', 'Lead', 'Lead List', leadList),
   profileList: hidden('profile_list', 'Tracked Profile', 'Tracked Profile List', profileList),
-  postList: hidden('post_list', 'Post', 'Post List', postList),
+  campaignList: hidden('campaign_list', 'Campaign', 'Campaign List', campaignList),
+  approvalList: hidden('approval_list', 'Approval', 'Approval List', approvalList),
 };
