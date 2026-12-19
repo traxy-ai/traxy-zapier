@@ -1,6 +1,6 @@
 {
   "name": "traxy-zapier",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Zapier integration for traxy, the AI GTM engine for B2B teams. Trigger on new leads, lead signals, and attributed meetings, and search leads, signals, meetings, accounts, and tracked profiles.",
   "license": "MIT",
   "private": true,

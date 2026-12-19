@@ -1,18 +1,16 @@
 'use strict';
 
+// v2.0.1 is the lean public launch: 1 trigger, 1 search, 2 actions.
+// The full 17-item build lives on branch v2.1-full; every module file is kept
+// here, so v2.1.0 only needs to re-register the items below.
+
 const authentication = require('./authentication');
 const { befores = [], afters = [] } = require('./middleware');
 
 const newLead = require('./triggers/new_lead');
-const newLeadSignal = require('./triggers/new_lead_signal');
-const newMeeting = require('./triggers/new_meeting');
-const newInboxConversation = require('./triggers/new_inbox_conversation');
 const dropdowns = require('./triggers/dropdowns');
 
 const findLead = require('./searches/find_lead');
-const findLeads = require('./searches/find_leads');
-const findTrackedProfiles = require('./searches/find_tracked_profiles');
-const findCampaigns = require('./searches/find_campaigns');
 
 const actions = require('./creates/actions');
 
@@ -29,23 +27,19 @@ module.exports = {
 
   triggers: {
     [newLead.key]: newLead,
-    [newLeadSignal.key]: newLeadSignal,
-    [newMeeting.key]: newMeeting,
-    [newInboxConversation.key]: newInboxConversation,
+    // Hidden dropdown sources used by find_lead (Lead) and add_leads_to_campaign (Campaign).
     [dropdowns.leadList.key]: dropdowns.leadList,
-    [dropdowns.profileList.key]: dropdowns.profileList,
     [dropdowns.campaignList.key]: dropdowns.campaignList,
-    [dropdowns.approvalList.key]: dropdowns.approvalList,
   },
 
   searches: {
     [findLead.key]: findLead,
-    [findLeads.key]: findLeads,
-    [findTrackedProfiles.key]: findTrackedProfiles,
-    [findCampaigns.key]: findCampaigns,
   },
 
-  creates: Object.fromEntries(Object.values(actions).map((a) => [a.key, a])),
+  creates: {
+    [actions.addLead.key]: actions.addLead,
+    [actions.addLeadsToCampaign.key]: actions.addLeadsToCampaign,
+  },
 
   resources: {},
 };

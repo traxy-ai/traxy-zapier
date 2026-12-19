@@ -3,6 +3,18 @@
 
 const zapier = require('zapier-platform-core');
 const App = require('../index');
+
+// Modules kept in the repo for v2.1.0 but not registered in lean v2.0.1.
+const deferred = {
+  newLeadSignal: require('../triggers/new_lead_signal'),
+  newMeeting: require('../triggers/new_meeting'),
+  newInboxConversation: require('../triggers/new_inbox_conversation'),
+  findLeads: require('../searches/find_leads'),
+  findTrackedProfiles: require('../searches/find_tracked_profiles'),
+  findCampaigns: require('../searches/find_campaigns'),
+  dropdowns: require('../triggers/dropdowns'),
+  actions: require('../creates/actions'),
+};
 const samples = require('../lib/samples');
 const { parseRpcBody } = require('../lib/mcp');
 const { nock, HOST, authBundle, mockTool } = require('./helpers');
@@ -18,21 +30,20 @@ afterEach(() => nock.cleanAll());
 const visible = (group) => Object.keys(group).filter((k) => !(group[k].display && group[k].display.hidden));
 
 describe('app lineup', () => {
-  it('has 4 triggers, 4 searches, and 10 actions', () => {
-    expect(visible(App.triggers).sort()).toEqual(['new_inbox_conversation', 'new_lead', 'new_lead_signal', 'new_meeting']);
-    expect(Object.keys(App.searches).sort()).toEqual(['find_campaigns', 'find_lead', 'find_leads', 'find_tracked_profiles']);
-    expect(Object.keys(App.creates).sort()).toEqual([
-      'add_lead',
-      'add_lead_note',
-      'add_leads_to_campaign',
-      'add_to_do_not_contact',
-      'approve_campaign_message',
-      'block_company',
-      'tag_lead',
-      'track_profile_or_company',
-      'turn_campaign_off',
-      'update_lead_status',
-    ]);
+  it('v2.0.1 registers only the 4 core items plus 2 hidden dropdowns', () => {
+    expect(visible(App.triggers).sort()).toEqual(['new_lead']);
+    expect(Object.keys(App.triggers).sort()).toEqual(['campaign_list', 'lead_list', 'new_lead']);
+    expect(App.triggers.lead_list.display.hidden).toBe(true);
+    expect(App.triggers.campaign_list.display.hidden).toBe(true);
+    expect(Object.keys(App.searches).sort()).toEqual(['find_lead']);
+    expect(Object.keys(App.creates).sort()).toEqual(['add_lead', 'add_leads_to_campaign']);
+  });
+
+  it('keeps OAuth2 authentication and middleware wired', () => {
+    expect(App.version).toBe('2.0.1');
+    expect(App.authentication.type).toBe('oauth2');
+    expect(Array.isArray(App.beforeRequest)).toBe(true);
+    expect(Array.isArray(App.afterResponse)).toBe(true);
   });
 
   it('starts every trigger Configure screen with an optional filters note', () => {
@@ -143,7 +154,7 @@ describe('MCP client', () => {
 
   it('surfaces tool errors with their message', async () => {
     mockTool(() => ({ isError: true, payload: { error: { message: 'Lead not editable.', next: 'Pick another lead.' } } }));
-    await expect(appTester(App.creates.add_lead_note.operation.perform, authBundle({ leadId: samples.lead.id, body: 'x' }))).rejects.toThrow(/Lead not editable. Pick another lead./);
+    await expect(appTester(deferred.actions.addLeadNote.operation.perform, authBundle({ leadId: samples.lead.id, body: 'x' }))).rejects.toThrow(/Lead not editable. Pick another lead./);
   });
 });
 
@@ -157,21 +168,21 @@ describe('triggers', () => {
 
   it('new_lead_signal calls traxy_list_lead_signals', async () => {
     const calls = mockTool(() => ({ data: [samples.leadSignalRecord] }));
-    const results = await appTester(App.triggers.new_lead_signal.operation.perform, authBundle({ engagementType: 'COMMENT' }));
+    const results = await appTester(deferred.newLeadSignal.operation.perform, authBundle({ engagementType: 'COMMENT' }));
     expect(calls[0].req.params.name).toBe('traxy_list_lead_signals');
     expect(results[0].leadName).toBe('Jordan Example');
   });
 
   it('new_meeting calls traxy_list_meetings', async () => {
     const calls = mockTool(() => ({ data: [samples.meeting] }));
-    const results = await appTester(App.triggers.new_meeting.operation.perform, authBundle({ range: '7d' }));
+    const results = await appTester(deferred.newMeeting.operation.perform, authBundle({ range: '7d' }));
     expect(calls[0].req.params.arguments).toMatchObject({ range: '7d' });
     expect(results[0].companyDomain).toBe('example.com');
   });
 
   it('new_inbox_conversation uses the conversation id', async () => {
     const calls = mockTool(() => ({ data: [samples.conversation] }));
-    const results = await appTester(App.triggers.new_inbox_conversation.operation.perform, authBundle({ channel: 'LINKEDIN' }));
+    const results = await appTester(deferred.newInboxConversation.operation.perform, authBundle({ channel: 'LINKEDIN' }));
     expect(calls[0].req.params).toEqual({ name: 'traxy_list_inbox_conversations', arguments: { limit: 50, view: 'ALL', channel: 'LINKEDIN' } });
     expect(results[0].id).toBe(samples.conversation.conversationId);
     expect(results[0].leadName).toBe('Jordan Example');
@@ -185,9 +196,9 @@ describe('triggers', () => {
       return { approvals: [{ approvalId: 'ap1', revision: 2, lead: { name: 'Jordan Example' }, campaignTitle: 'Launch' }] };
     });
     expect(await appTester(App.triggers.lead_list.operation.perform, authBundle())).toEqual([{ id: samples.lead.id, name: 'Jordan Example' }]);
-    expect(await appTester(App.triggers.profile_list.operation.perform, authBundle())).toEqual([{ id: samples.watchlistProfile.id, name: 'Example Creator' }]);
+    expect(await appTester(deferred.dropdowns.profileList.operation.perform, authBundle())).toEqual([{ id: samples.watchlistProfile.id, name: 'Example Creator' }]);
     expect(await appTester(App.triggers.campaign_list.operation.perform, authBundle())).toEqual([{ id: samples.campaign.id, name: 'Launch (on)' }]);
-    expect((await appTester(App.triggers.approval_list.operation.perform, authBundle()))[0].name).toBe('Jordan Example in Launch');
+    expect((await appTester(deferred.dropdowns.approvalList.operation.perform, authBundle()))[0].name).toBe('Jordan Example in Launch');
   });
 });
 
@@ -200,13 +211,13 @@ describe('searches', () => {
 
   it('find_leads caps the limit', async () => {
     const calls = mockTool(() => ({ data: [samples.lead] }));
-    await appTester(App.searches.find_leads.operation.perform, authBundle({ query: 'sales', limit: 500 }));
+    await appTester(deferred.findLeads.operation.perform, authBundle({ query: 'sales', limit: 500 }));
     expect(calls[0].req.params.arguments).toEqual({ query: 'sales', limit: 100 });
   });
 
   it('find_tracked_profiles lists profiles', async () => {
     const calls = mockTool(() => ({ data: [samples.watchlistProfile] }));
-    const results = await appTester(App.searches.find_tracked_profiles.operation.perform, authBundle({ entityType: 'PERSON' }));
+    const results = await appTester(deferred.findTrackedProfiles.operation.perform, authBundle({ entityType: 'PERSON' }));
     expect(calls[0].req.params.name).toBe('traxy_list_watchlist_profiles');
     expect(results[0].id).toBe(samples.watchlistProfile.id);
   });
@@ -217,13 +228,13 @@ describe('searches', () => {
       { campaignId: 'c2', title: 'Email founders', running: false },
       { campaignId: 'c3', title: 'Webinar', running: true },
     ] }));
-    const results = await appTester(App.searches.find_campaigns.operation.perform, authBundle({ query: 'founders', status: 'ON' }));
+    const results = await appTester(deferred.findCampaigns.operation.perform, authBundle({ query: 'founders', status: 'ON' }));
     expect(results.map((c) => c.id)).toEqual(['c1']);
   });
 });
 
 describe('actions', () => {
-  const run = (key, input) => appTester(App.creates[key].operation.perform, authBundle(input));
+  const run = (key, input) => appTester((App.creates[key] || Object.values(deferred.actions).find((a) => a.key === key)).operation.perform, authBundle(input));
 
   it('add_lead sends the LinkedIn URL', async () => {
     const calls = mockTool(() => ({ outcome: 'ADDED', leadId: samples.lead.id }));
